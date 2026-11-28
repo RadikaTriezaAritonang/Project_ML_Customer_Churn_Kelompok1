@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prediksi Customer Churn - Telco</title>
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+          --primary:#2563eb; --low:#16a34a; --mid:#d97706; --high:#dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f172a; --card:#1e293b; --text:#e5e7eb; --muted:#94a3b8; --line:#334155; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { padding:28px 20px 8px; max-width:1100px; margin:auto; }
+  header h1 { margin:0 0 4px; font-size:1.6rem; }
+  header p { margin:0; color:var(--muted); }
+  main { max-width:1100px; margin:auto; padding:16px 20px 40px;
+         display:grid; grid-template-columns:1.4fr 1fr; gap:20px; align-items:start; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card h2 { margin:0 0 12px; font-size:1.05rem; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  @media (max-width:560px){ .grid{ grid-template-columns:1fr; } }
+  label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:4px; }
+  input, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px;
+                  background:var(--bg); color:var(--text); font-size:.95rem; }
+  fieldset { border:0; padding:0; margin:0 0 16px; }
+  legend { font-weight:600; margin-bottom:8px; }
+  button { width:100%; padding:12px; border:0; border-radius:10px; background:var(--primary);
+           color:#fff; font-size:1rem; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .gauge { font-size:2.6rem; font-weight:700; margin:4px 0; }
+  .badge { display:inline-block; padding:3px 12px; border-radius:999px; color:#fff; font-weight:600; }
+  .Rendah{ background:var(--low);} .Sedang{ background:var(--mid);} .Tinggi{ background:var(--high);}
+  .bar { height:10px; background:var(--line); border-radius:99px; overflow:hidden; margin:10px 0 4px; }
+  .bar > div { height:100%; transition:width .4s; }
+  ul { padding-left:18px; margin:6px 0 0; } li { margin-bottom:6px; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .err { color:var(--high); font-weight:600; }
+  h3 { font-size:.95rem; margin:16px 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Prediksi Customer Churn</h1>
+  <p>Kelompok 1 · Machine Learning (SI-5203) · Model XGBoost · Dataset Telco Customer Churn</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Data Pelanggan</h2>
+    <form id="form">
+      <fieldset>
+        <legend>Profil</legend>
+        <div class="grid">
+          <div><label>Gender</label><select name="gender">{% for o in options.gender %}<option>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Senior Citizen</label><select name="SeniorCitizen"><option value="0">Tidak</option><option value="1">Ya</option></select></div>
+          <div><label>Partner</label><select name="Partner">{% for o in options.Partner %}<option>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Dependents</label><select name="Dependents">{% for o in options.Dependents %}<option>{{o}}</option>{% endfor %}</select></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Layanan</legend>
+        <div class="grid">
+          <div><label>Phone Service</label><select name="PhoneService">{% for o in options.PhoneService %}<option>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Multiple Lines</label><select name="MultipleLines">{% for o in options.MultipleLines %}<option>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Internet Service</label><select name="InternetService">{% for o in options.InternetService %}<option{% if o=='Fiber optic' %} selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Online Security</label><select name="OnlineSecurity" class="addon">{% for o in options.OnlineSecurity %}<option{% if o=='No' %} selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Online Backup</label><select name="OnlineBackup" class="addon">{% for o in options.OnlineBackup %}<option{% if o=='No' %} selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Device Protection</label><select name="DeviceProtection" class="addon">{% for o in options.DeviceProtection %}<option{% if o=='No' %} selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Tech Support</label><select name="TechSupport" class="addon">{% for o in options.TechSupport %}<option{% if o=='No' %} selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Streaming TV</label><select name="StreamingTV" class="addon">{% for o in options.StreamingTV %}<option{% if o=='No' %} selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Streaming Movies</label><select name="StreamingMovies" class="addon">{% for o in options.StreamingMovies %}<option{% if o=='No' %} selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Kontrak &amp; Tagihan</legend>
+        <div class="grid">
+          <div><label>Contract</label><select name="Contract">{% for o in options.Contract %}<option>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Paperless Billing</label><select name="PaperlessBilling">{% for o in options.PaperlessBilling %}<option>{{o}}</option>{% endfor %}</select></div>
+          <div style="grid-column:1/-1"><label>Payment Method</label><select name="PaymentMethod">{% for o in options.PaymentMethod %}<option>{{o}}</option>{% endfor %}</select></div>
+          <div><label>Tenure (bulan)</label><input type="number" name="tenure" min="0" max="120" value="5" required></div>
+          <div><label>Monthly Charges ($)</label><input type="number" name="MonthlyCharges" min="0" step="0.01" value="80.5" required></div>
+          <div style="grid-column:1/-1"><label>Total Charges ($) — boleh dikosongkan</label><input type="number" name="TotalCharges" min="0" step="0.01" value="402.5"></div>
+        </div>
+      </fieldset>
+      <button id="btn" type="submit">Prediksi Churn</button>
+    </form>
+  </section>
+
+  <section class="card" id="result">
+    <h2>Hasil Prediksi</h2>
+    <p class="muted">Isi data pelanggan lalu klik <b>Prediksi Churn</b>. Ambang keputusan saat ini: {{ threshold }}.</p>
+  </section>
+</main>
+
+<script>
+const form = document.getElementById('form');
+const result = document.getElementById('result');
+const btn = document.getElementById('btn');
+const q = n => form.elements[n];
+
+// Sinkronkan pilihan yang saling bergantung (sama seperti struktur dataset)
+function syncDependencies() {
+  const noNet = q('InternetService').value === 'No';
+  document.querySelectorAll('.addon').forEach(s => {
+    const opt = [...s.options].find(o => o.value === 'No internet service');
+    if (noNet) { s.value = 'No internet service'; }
+    else if (s.value === 'No internet service') { s.value = 'No'; }
+    [...s.options].forEach(o => { o.disabled = noNet ? o.value !== 'No internet service' : o.value === 'No internet service'; });
+  });
+  const noPhone = q('PhoneService').value === 'No';
+  const ml = q('MultipleLines');
+  if (noPhone) ml.value = 'No phone service'; else if (ml.value === 'No phone service') ml.value = 'No';
+  [...ml.options].forEach(o => { o.disabled = noPhone ? o.value !== 'No phone service' : o.value === 'No phone service'; });
+}
+q('InternetService').addEventListener('change', syncDependencies);
+q('PhoneService').addEventListener('change', syncDependencies);
+syncDependencies();
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  btn.disabled = true; btn.textContent = 'Memproses...';
+  const data = Object.fromEntries(new FormData(form).entries());
+  try {
+    const res = await fetch('/api/predict', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Terjadi kesalahan.');
+    render(out);
+  } catch (err) {
+    result.innerHTML = '<h2>Hasil Prediksi</h2><p class="err">' + esc(err.message) + '</p>';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Prediksi Churn';
+  }
+});
+
+function render(r) {
+  const pct = (r.churn_probability * 100).toFixed(1);
+  const color = {Rendah:'var(--low)', Sedang:'var(--mid)', Tinggi:'var(--high)'}[r.risk_level];
+  const drivers = r.top_drivers.map(d =>
+    `<li><b>${esc(d.feature)}</b> — ${esc(d.effect)} <span class="muted">(${d.contribution > 0 ? '+' : ''}${d.contribution})</span></li>`).join('');
+  const recs = r.recommendations.map(x => `<li>${esc(x)}</li>`).join('');
+  result.innerHTML = `
+    <h2>Hasil Prediksi</h2>
+    <div class="muted">Probabilitas churn</div>
+    <div class="gauge" style="color:${color}">${pct}%</div>
+    <div class="bar"><div style="width:${pct}%;background:${color}"></div></div>
+    <p><span class="badge ${r.risk_level}">Risiko ${r.risk_level}</span>
+       &nbsp;Prediksi: <b>${esc(r.prediction)}</b></p>
+    ${drivers ? '<h3>Faktor yang paling memengaruhi</h3><ul>' + drivers + '</ul>' : ''}
+    <h3>Rekomendasi retensi</h3><ul>${recs}</ul>
+    <p class="muted" style="margin-top:14px">Fitur turunan: NumServices=${r.engineered_features.NumServices},
+      IsNewCustomer=${r.engineered_features.IsNewCustomer}, HasAutoPayment=${r.engineered_features.HasAutoPayment}</p>`;
+}
+</script>
+</body>
+</html>

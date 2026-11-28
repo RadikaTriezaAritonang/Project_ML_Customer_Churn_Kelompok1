@@ -28,9 +28,22 @@ app = Flask(__name__)
 # ------------------------------------------------------------------
 # MUAT ARTEFAK (sekali saat server start)
 # ------------------------------------------------------------------
-artifacts = joblib.load(MODEL_PATH)
-model = artifacts["model"]
-preprocessor = artifacts["preprocessor"]
+JSON_PATH = os.path.join(BASE_DIR, "churn_xgb_model.json")
+PRE_PATH = os.path.join(BASE_DIR, "churn_preprocessor.pkl")
+
+if os.path.exists(JSON_PATH) and os.path.exists(PRE_PATH):
+    # Cara disarankan: model XGBoost format JSON (aman lintas versi) + preprocessor
+    from xgboost import XGBClassifier
+    preprocessor = joblib.load(PRE_PATH)["preprocessor"]
+    model = XGBClassifier()
+    model.load_model(JSON_PATH)
+    print("Model dimuat dari churn_xgb_model.json")
+else:
+    # Cadangan: satu file pickle berisi semuanya
+    artifacts = joblib.load(MODEL_PATH)
+    model = artifacts["model"]
+    preprocessor = artifacts["preprocessor"]
+    print("Model dimuat dari churn_xgboost_artifacts.pkl")
 INPUT_COLUMNS = list(preprocessor.feature_names_in_)  # kolom setelah add_features
 
 # ------------------------------------------------------------------
