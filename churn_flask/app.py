@@ -1,10 +1,3 @@
-"""
-Purwarupa Deployment Flask - Prediksi Customer Churn (Telco)
-Kelompok 1 - Machine Learning (SI-5203), Universitas Tanjungpura
-
-Menjalankan model XGBoost + preprocessor hasil notebook
-(churn_xgboost_artifacts.pkl) sebagai web app dan REST API.
-"""
 import os
 
 import joblib
